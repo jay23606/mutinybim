@@ -756,8 +756,60 @@ export function searchReference(query: string, limit = 8): readonly ReferenceHit
 }
 
 /** Shared types the kit's signatures use. Generated from the commands where a command defines them. */
-const KIT_PRELUDE = `/** A quantity with its kind; build one with units.* (stored in SI). */
+const KIT_PRELUDE = `export type TitleSignatureField = "engineer_name" | "checked_by" | "seal_statement";
+export type TitleReviewField = "project_name" | "project_number" | "contract_number" | TitleSignatureField;
+export type TitleSignaturePolicy = { readonly field: TitleSignatureField; readonly expectation: "required" } | { readonly field: TitleSignatureField; readonly expectation: "not_applicable"; readonly reason: string };
+export interface ReviewedTitleProfile {
+  readonly status: "reviewed"; readonly source: { readonly id: string; readonly digest: string }; readonly projectName: string;
+  readonly projectNumber: { readonly kind: "project_number"; readonly value: string }; readonly contractNumber: { readonly kind: "contract_number"; readonly value: string };
+  readonly disciplines: readonly { readonly discipline: string; readonly signatures: readonly TitleSignaturePolicy[] }[];
+}
+export interface TitleFieldObservation { readonly field: TitleReviewField; readonly text: string }
+export interface TitleBlockReview {
+  readonly status: "matches_reviewed_fields" | "needs_review" | "unresolved_assignment"; readonly discipline: string; readonly source: ReviewedTitleProfile["source"];
+  readonly fields: readonly { readonly field: TitleReviewField; readonly status: "match" | "mismatch" | "unobserved" | "required_blank" | "required_text_present" | "exception_blank" | "unexpected_text"; readonly reason?: string }[];
+  readonly evidenceOrigin: "supplied_observations_only";
+}
+export type IssueAudience = "owner" | "submission";
+export type AudienceCategory = "internal_note" | "placeholder" | "private_price" | "client_detail" | "old_supplier_code";
+export type AudienceFindingCode = AudienceCategory | "hidden_sheet" | "unreviewed_metadata" | "embedded_file" | "unreadable" | "unsupported_surface" | "source_changed" | "source_missing";
+export interface AudienceRule { readonly id: string; readonly category: AudienceCategory; readonly phrase: string; readonly audiences: readonly IssueAudience[] }
+export interface AudienceLocation { readonly artifactId: string; readonly at: string }
+export interface AudienceEvidence extends AudienceLocation { readonly text?: string; readonly observation?: AudienceFindingCode }
+export interface AudienceIssuePreview { readonly audience: IssueAudience; readonly status: "blocked" | "reviewable"; readonly evidenceOrigin: "supplied_observations_only"; readonly findings: readonly (AudienceLocation & { readonly code: AudienceFindingCode; readonly ruleId?: string })[] }
+export interface PlotPaperMm { readonly widthMm: number; readonly heightMm: number }
+export interface PlotPointMm { readonly xMm: number; readonly yMm: number }
+export interface ExternalPlotExpectation {
+  readonly page: number; readonly paper: PlotPaperMm; readonly paperToleranceMm: number; readonly sheetNumber: string;
+  readonly titleBlock: { readonly region: { left: number; top: number; right: number; bottom: number }; readonly numberText: string; readonly titleText: string; readonly revisionText: string };
+  readonly scale: { readonly denominator: number; readonly modelDistanceMm: number; readonly firstLabel: string; readonly secondLabel: string; readonly toleranceMm: number };
+}
+export interface ExternalPlotEvidence {
+  readonly page: number; readonly visiblePaper: PlotPaperMm; readonly mediaPaper: PlotPaperMm;
+  readonly titleBlock: { readonly number: boolean; readonly title: boolean; readonly revision: boolean };
+  readonly scaleAnchors: readonly [PlotPointMm, PlotPointMm] | null;
+}
+export interface ExternalPlotAssessment {
+  readonly status: "needs_review" | "matches_selected_controls";
+  readonly issues: readonly ("wrong_page" | "paper_size" | "visible_size" | "title_block" | "scale_unobserved" | "wrong_scale")[];
+  readonly expectedSpanMm: number; readonly measuredSpanMm: number | null; readonly evidenceOrigin: "supplied_measurements_only";
+}
+/** A quantity with its kind; build one with units.* (stored in SI). */
 export interface Measure { readonly kind: string; readonly value: number }
+export interface IssueVariantViewSelection { readonly viewportId: string; readonly title: string; readonly wallIds: readonly string[] }
+export interface IssueVariantSheetSelection {
+  readonly sheetId: string; readonly title: string; readonly number: string;
+  readonly views: readonly IssueVariantViewSelection[]; readonly noteIds: readonly string[];
+}
+export interface IssueVariantSelection {
+  readonly id: string; readonly name: string; readonly projectLabel: string; readonly monochrome: boolean;
+  readonly sheets: readonly IssueVariantSheetSelection[];
+}
+export interface IssueVariantPlan {
+  readonly id: string; readonly name: string; readonly monochrome: boolean;
+  readonly sheets: readonly { readonly number: string; readonly title: string; readonly paperMm: { readonly x: number; readonly y: number };
+    readonly viewCount: number; readonly wallCount: number; readonly noteCount: number; readonly appearanceDigest: string }[];
+}
 /** Canonical pinned reference to an immutable external source document or snapshot (id, revision, sha256 digest). */
 export interface SourceDocumentPin { readonly id: string; readonly revision: string; readonly digest: string }
 /** Whole minor units of one currency, such as USD cents. */
@@ -881,6 +933,32 @@ export interface ScheduleFilter { readonly path: string; readonly op: "equals" |
 /** One schedule row: cells by column id, quantities in SI (m², L/s, W…). */
 export interface ScheduleRow { readonly key: string; readonly element: string; readonly cells: Readonly<Record<string, number | string | boolean | null>> }
 export interface ScheduleRows { readonly name: string; readonly columns: readonly { readonly id: string; readonly heading: string; readonly valueType: string; readonly quantityKind?: string }[]; readonly rows: readonly ScheduleRow[]; readonly totals: Readonly<Record<string, number | null>>; readonly totalRows: number }
+export interface CalendarSource { readonly documentId: string; readonly revision: string; readonly locator: string }
+export type CalendarWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export interface BusinessCalendar {
+  readonly source: CalendarSource; readonly from: string; readonly through: string;
+  readonly nonworkingWeekdays: readonly CalendarWeekday[]; readonly holidays: readonly string[];
+}
+export type CalendarAnchor = { readonly kind: "date"; readonly date: string } | { readonly kind: "event"; readonly eventId: string };
+export type CalendarTermRule =
+  | { readonly kind: "fixed"; readonly date: string }
+  | { readonly kind: "calendar-days"; readonly from: CalendarAnchor; readonly days: number }
+  | { readonly kind: "business-days"; readonly from: CalendarAnchor; readonly days: number; readonly calendar: BusinessCalendar }
+  | { readonly kind: "event"; readonly eventId: string }
+  | { readonly kind: "estimate"; readonly earliest: string; readonly latest: string };
+export interface AudienceCalendarTerm {
+  readonly id: string; readonly audience: string; readonly label: string;
+  readonly terms: { readonly agreementId: string; readonly wording: string }; readonly source: CalendarSource; readonly rule: CalendarTermRule;
+}
+export interface AudienceCalendarEvent { readonly id: string; readonly audience: string; readonly date: string; readonly source: CalendarSource }
+export interface AudienceCalendarInput { readonly audience: string; readonly terms: readonly AudienceCalendarTerm[]; readonly events?: readonly AudienceCalendarEvent[] }
+export type CalendarTermOutcome =
+  | { readonly status: "fixed" | "resolved"; readonly date: string }
+  | { readonly status: "pending-event"; readonly eventId: string }
+  | { readonly status: "outside-calendar" }
+  | { readonly status: "estimated"; readonly earliest: string; readonly latest: string };
+export type ReviewedCalendarTerm = Pick<AudienceCalendarTerm, "id" | "label" | "terms" | "source" | "rule"> & { readonly outcome: CalendarTermOutcome; readonly eventSource?: CalendarSource };
+export interface AudienceCalendarReview { readonly audience: string; readonly dates: readonly ReviewedCalendarTerm[] }
 export interface ScheduleBaselinePin { readonly id: string; readonly revision: string; readonly digest: string }
 export type ScheduleCalendarWindow = { readonly kind: "dated"; readonly start: string; readonly endExclusive: string } | { readonly kind: "unresolved"; readonly reason: "lane_anchor_outside_calendar" | "start_outside_calendar" | "end_outside_calendar" };
 export interface ScheduleRelativeBand { readonly id: string; readonly label: string; readonly phase: "pre_implementation" | "implementation"; readonly start: number; readonly endExclusive: number }

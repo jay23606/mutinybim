@@ -106,6 +106,10 @@ import {
 } from "@permitzip/bim-pack-plumbing";
 import { BEAM_SCHEDULE, COLUMN_SCHEDULE, FOOTING_SCHEDULE, ROOF_ORDINARY_USE } from "@permitzip/bim-pack-structural";
 import { installFirstPartyAddOns } from "../index";
+import { SHOWCASE_ISSUE_VARIANT_COMMANDS } from "./showcase-issue-variants";
+import { audienceDatesShowcaseCommands } from "./audience-dates-showcase";
+import { showcaseProjectTemplatePlate } from "./showcase-project-templates";
+import { showcaseIntakeBriefs } from "./showcase-project-intake";
 import {
   SHOWCASE_CAFE_ISLAND,
   SHOWCASE_CONF_TABLE,
@@ -5504,6 +5508,50 @@ function buildShowcase(modelId: string): ModelState {
   // Record realistic engineering determinations (public rationale + private internal QA notes + superseded history)
   // and stamp all 4 P-501 details reviewed before performing one intentional post-review edit on ET-1 so
   // `view-detail-wh-assembly` surfaces an immediate live Stale badge while the other 3 details stay fresh.
+  // Synthetic review only. The original author PDF is checked separately by the local plot receipt command.
+  m = runCmds(m, [
+    { type: "create_sheet", sheetId: "sheet-g024-plot", number: "G-024", name: "EXTERNAL PLOT RECEIPT",
+      discipline: "general", group: "Coordination", sortOrder: 810 },
+    { type: "create_text_note", itemId: "note-g024-plot", ownerId: "sheet-g024-plot", at: { x: 41, y: 58 }, width: 650,
+      paragraphs: [
+        { runs: [{ text: "AUTHOR PDF REVIEW • THIS SHEET IS NOT AN AUTHOR PLOT", bold: true }] },
+        { runs: [{ text: "Compare the received page itself: A1 is 841 × 594 mm in landscape. A paper that opens is not necessarily to scale." }] },
+        { runs: [{ text: "At 1:100 the 10 m control interval is 100 mm on paper. A 90 mm interval needs review even when the page is A1." }] },
+        { runs: [{ text: "Check sheet number, title and revision in the selected title block. Pin the original PDF bytes and keep the result separate from native sheet receipts." }] },
+        { runs: [{ text: "Use the external-plot-review script for the supplied measurements demo. The local plot-receipt command reads the actual author PDF." }] },
+      ],
+    },
+  ]);
+
+  m = runCmds(m, [
+    { type: "create_sheet", sheetId: "sheet-g023-audience", number: "G-023", name: "ISSUE AUDIENCE PREFLIGHT",
+      discipline: "general", group: "Coordination", sortOrder: 811 },
+    { type: "create_text_note", itemId: "note-g023-audience", ownerId: "sheet-g023-audience", at: { x: 41, y: 58 }, width: 650,
+      paragraphs: [
+        { runs: [{ text: "SYNTHETIC SUBMISSION PREFLIGHT • DO NOT ISSUE", bold: true }] },
+        { runs: [{ text: "Review original output files. A finding names its location without copying sensitive text into the report." }] },
+        { runs: [{ text: "PDF page 2, text line 4: internal note. Worksheet 3 cell C9: old supplier code. Worksheet 3: hidden worksheet." }] },
+        { runs: [{ text: "Do not stage if anything is unresolved. A local receipt ties the selected audience and check to those exact output bytes." }] },
+        { runs: [{ text: "Run the audience-issue-review script for the supplied observations or the local audience-preflight command on original files." }] },
+      ],
+    },
+  ]);
+
+  m = runCmds(m, [
+    { type: "create_sheet", sheetId: "sheet-g025-title", number: "G-025", name: "COVER AND DRAWING INDEX",
+      discipline: "general", group: "Coordination", sortOrder: 812,
+      fields: { project_name: "Synthetic title review", project_number: "P-SYN-025", contract_number: "AG-SYN-462" } },
+    { type: "create_text_note", itemId: "note-g025-title", ownerId: "sheet-g025-title", at: { x: 41, y: 58 }, width: 650,
+      paragraphs: [
+        { runs: [{ text: "SYNTHETIC COVER AND DRAWING INDEX • NOT ISSUED", bold: true }] },
+        { runs: [{ text: "The native title block shows the project identifier and contract identifier under separate labels." }] },
+        { runs: [{ text: "An administrative cover can have an explicit blank engineer field. That does not assign a person or verify a seal." }] },
+        { runs: [{ text: "Review the original received or stamped PDF against selected value cells. Leave the original unchanged if a value needs review." }] },
+        { runs: [{ text: "Try the reviewed-title-block script. It stages only the three typed metadata values on the draft cover." }] },
+      ],
+    },
+  ]);
+
   const reviewedAtRev = m.revision;
   m = runCmds(m, [
     {
@@ -5562,6 +5610,9 @@ function buildShowcase(modelId: string): ModelState {
     { type: "set_view_properties", viewId: "view-detail-fco", props: { lastReviewedRevision: reviewedAtRev } },
     { type: "set_view_properties", viewId: "view-detail-vtr", props: { lastReviewedRevision: reviewedAtRev } },
     { type: "set_parameters", id: "et-1", scope: "instance", values: { room: "MEP / Electrical 101 (Precharge 65 psi Verified)" } },
+    ...showcaseProjectTemplatePlate(),
+    ...showcaseIntakeBriefs(),
+    ...audienceDatesShowcaseCommands(),
     ...showcaseDataHall(),
   ]);
 
@@ -5590,6 +5641,7 @@ function buildShowcase(modelId: string): ModelState {
     };
   }
 
+  m = runCmds(m, SHOWCASE_ISSUE_VARIANT_COMMANDS);
   const hero = m.elements["view-3d-hero"] as ViewElement | undefined;
   if (!hero) throw new Error("showcase: missing view-3d-hero");
   const takeoff = takeoffScheduleDefinition();

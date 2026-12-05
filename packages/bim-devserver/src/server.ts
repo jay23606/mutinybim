@@ -34,6 +34,7 @@ import { asRevision, branchModelId, buildSheetScene, buildSheetSceneFor, definit
 import { createDemoModel, createPlacedDemoModel } from "@permitzip/bim-pack-mechanical/seed";
 import { captureSnapshot, issueFromSnapshot, renderSheetPdf } from "@permitzip/bim-sheets";
 import { InMemoryBranchHost, kernelScheduleEvaluator, type SyncHub } from "@permitzip/bim-sync";
+import { seedShowcaseCopies } from "./showcase-copies";
 import { installFirstPartyAddOns } from "@permitzip/bim-first-party";
 import { createShowcaseDemoModel } from "@permitzip/bim-first-party/seed";
 import { AnalyticalDesignDaySolver, compileModelToEpJson, extractThermalEnvelopeAndAssumptions, HttpThermalSolver, validateEpJsonDocument } from "../../bim-pack-thermal/src";
@@ -117,6 +118,11 @@ const startingModel =
                     : createDemoModel("f-a-demo");
 // Main plus branches, versions and copies, all in memory (bim-sync's in-memory branch host).
 const models = await InMemoryBranchHost.start(startingModel, { schedules: kernelScheduleEvaluator() });
+// The Showcase Campus opens with working copies (a private MEP option, a contractor coordination copy, an owner review copy).
+if (process.env.BIM_DEV_MODEL === "showcase" && process.env.BIM_DEV_SHOWCASE_COPIES !== "0") {
+  const copies = await seedShowcaseCopies(models);
+  if (copies.length > 0) console.log("[bim-devserver] showcase working copies", copies.map((c) => `${c.name} (${c.modelId})`));
+}
 const { sequencer, hub } = models.main;
 const mainModelId = startingModel.modelId;
 
